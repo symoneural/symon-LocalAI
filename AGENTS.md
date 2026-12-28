@@ -1,65 +1,132 @@
-# LocalAI Agent Instructions
+# AGENTS.md — SyMoNeuRaL Organization Master Rulebook
 
-This file is the entry point for AI coding assistants (Claude Code, Cursor, Copilot, Codex, Aider, etc.) working on LocalAI. It is an index to detailed topic guides in the `.agents/` directory. Read the relevant file(s) for the task at hand — you don't need to load all of them.
+Applies to the entire `symoneural` GitHub organization (all 34 repositories) and
+local bare-metal workspace under `/home/google/Desktop/Antigravity-Projects/symoneural-org/`.
 
-Human contributors: see [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow.
+Every AI coding agent (Antigravity, Codex, Claude, or any other tool) and human
+contributor MUST follow these non-negotiable rules before editing or running code.
 
-## Policy for AI-Assisted Contributions
+---
 
-LocalAI follows the Linux kernel project's [guidelines for AI coding assistants](https://docs.kernel.org/process/coding-assistants.html). Before submitting AI-assisted code, read [.agents/ai-coding-assistants.md](.agents/ai-coding-assistants.md). Key rules:
+## 1. Non-Negotiable Architecture Rules
 
-- **No `Signed-off-by` from AI.** Only the human submitter may sign off on the Developer Certificate of Origin. One exception: automation a maintainer operates signs off with *that maintainer's* identity, since no other human submitter exists to certify it. See [.agents/ai-coding-assistants.md](.agents/ai-coding-assistants.md).
-- **No `Co-Authored-By: <AI>` trailers.** The human contributor owns the change.
-- **Use an `Assisted-by:` trailer** to attribute AI involvement. Format: `Assisted-by: AGENT_NAME:MODEL_VERSION [TOOL1] [TOOL2]`.
-- **The human submitter is responsible** for reviewing, testing, and understanding every line of generated code.
+### 1.1 Bare-Metal Only (Zero Docker / Zero Containers)
+- All SyMoNeuRaL workloads run directly on bare-metal Linux (Arch Linux, NVIDIA
+  RTX 5070 Ti 16 GiB VRAM) behind our private firewall.
+- NEVER create `docker-compose.yml`, Dockerfiles, or container wrappers.
+- Use native Linux binaries, shared virtual environments (`/home/google/stacks/.venv-src`),
+  POSIX named pipes (`/tmp/symon-pipes`), and shared memory (`/dev/shm/symon`).
 
-## Topics
+### 1.2 Zero-HTTP Local Data Plane (`stdio` Binary Piping & `/dev/shm`)
+- NEVER use HTTP, REST, FastAPI, or OpenAI-compatible web endpoints for local
+  video frame transport, AI quantization/inference data transport, or local
+  storage-to-encoder transfers behind our private firewall.
+- All local machine-to-machine data between MinIO S3, FFmpeg, AI vision/quantization
+  models, and SVT-AV1 MUST use zero-HTTP `stdio` binary piping (`stdin` / `stdout`
+  via `sys.stdin.buffer` / `sys.stdout.buffer` or POSIX named pipes in
+  `/tmp/symon-pipes`) or `/dev/shm/symon` shared memory.
+- Reference zero-HTTP pipeline shape:
+  `mc cat / rclone cat -> ffmpeg -f rawvideo - | symon-pulse stdio worker | SvtAv1EncApp -i stdin ...`
+- For native C++ `llama.cpp` + `mtmd` multimodal vision inference, invoke
+  `symon-stdio` (isolated FD 1 via `dup`, zero TCP sockets, zero HTTP ports).
 
-| File | When to read |
-|------|-------------|
-| [.agents/ai-coding-assistants.md](.agents/ai-coding-assistants.md) | Policy for AI-assisted contributions — licensing, DCO, attribution |
-| [.agents/building-and-testing.md](.agents/building-and-testing.md) | Building the project, running tests, Docker builds for specific platforms |
-| [.agents/ci-caching.md](.agents/ci-caching.md) | CI build cache layout (registry-backed BuildKit cache on quay.io/go-skynet/ci-cache, per-arch keys), `DEPS_REFRESH` weekly cache-buster for unpinned Python deps, prebuilt `base-grpc-*` images for llama.cpp variants, per-arch native + manifest-merge pattern, `setup-build-disk` `/mnt` relocation, path filter on master push, manual eviction |
-| [.agents/ci-bot-pull-requests.md](.agents/ci-bot-pull-requests.md) | Scheduled bot workflows that open PRs (bumps, swagger, gallery agent): GitHub App token setup (`UPDATE_BOT_APP_ID`, `UPDATE_BOT_PRIVATE_KEY`), permissions, branch conventions |
-| [.agents/adding-backends.md](.agents/adding-backends.md) | Adding a new backend (Python, Go, or C++) — full step-by-step checklist, including importer integration (the `/import-model` dropdown is server-driven from `GET /backends/known`) |
-| [.agents/coding-style.md](.agents/coding-style.md) | Code style, editorconfig, logging, documentation conventions, React UI styling and the UI kit controls rules |
-| [.agents/llama-cpp-backend.md](.agents/llama-cpp-backend.md) | Working on the llama.cpp backend — architecture, updating, tool call parsing |
-| [.agents/prompt-cache-backends.md](.agents/prompt-cache-backends.md) | Adding the disk prompt cache to a backend: the request fields, the environment the node sets, the file layout the janitor needs, the gates, `Free()` and the reference implementation in llama.cpp |
-| [.agents/vllm-backend.md](.agents/vllm-backend.md) | Working on the vLLM / vLLM-omni backends — native parsers, ChatDelta, CPU build, libnuma packaging, backend hooks |
-| [.agents/sglang-backend.md](.agents/sglang-backend.md) | Working on the SGLang backend — `engine_args` validation against ServerArgs, speculative-decoding (EAGLE/EAGLE3/DFLASH/MTP) recipes, parser handling |
-| [.agents/ds4-backend.md](.agents/ds4-backend.md) | Working on the ds4 backend - the `ds4-server` child process, shared `pkg/sidecar` and `pkg/openaicompat`, option table, build from upstream's Makefile, CUDA architectures, tokenization, Metal+CUDA matrix |
-| [.agents/testing-mcp-apps.md](.agents/testing-mcp-apps.md) | Testing MCP Apps (interactive tool UIs) in the React UI |
-| [.agents/api-endpoints-and-auth.md](.agents/api-endpoints-and-auth.md) | Adding API endpoints, auth middleware, feature permissions, user access control |
-| [.agents/debugging-backends.md](.agents/debugging-backends.md) | Debugging runtime backend failures, dependency conflicts, rebuilding backends |
-| [.agents/adding-gallery-models.md](.agents/adding-gallery-models.md) | Adding GGUF models from HuggingFace to the model gallery |
-| [.agents/localai-assistant-mcp.md](.agents/localai-assistant-mcp.md) | LocalAI Assistant chat modality — adding admin tools to the in-process MCP server, editing skill prompts, keeping REST + MCP + skills in sync |
-| [.agents/sandbox-profiles-and-media.md](.agents/sandbox-profiles-and-media.md) | Sandbox profiles of the Sandbox add-on (manifest, guest image targets, digests, CI, delivery), media client tools and arguments, built-in skills with a `sandbox:` hint, and the checks to run before a push |
-| [.agents/backend-signing.md](.agents/backend-signing.md) | Backend OCI image signing (keyless cosign + sigstore-go) — producer-side CI setup, consumer-side gallery `verification:` block, strict mode (`LOCALAI_REQUIRE_BACKEND_INTEGRITY`), revocation via `not_before` |
-| [.agents/preparing-a-release.md](.agents/preparing-a-release.md) | Cutting a release: PR labels, `RELEASE_NOTES_vX.Y.Z.md`, the blog post under `website/content/blog/`, and the demo clips under `website/static/media/` |
-| [.agents/distributed-state.md](.agents/distributed-state.md) | Features that keep runtime state — how they must behave with several frontends (syncstate, advisory-lock leaders, fakebus tests) |
-| [.agents/distributed-seams.md](.agents/distributed-seams.md) | Distributed mode transports: the fan-out, queue, control verb, agent RPC and dial seams, subject rules, the no-route contract, conformance suites, the route table of each frontend, worker routes and their health |
-| [.impeccable.md](.impeccable.md) | Design context for UI/UX work — users, brand personality, aesthetic direction, and design principles |
+### 1.3 Reuse Existing `symoneural` Stack (Zero Generic Placeholder Wrappers)
+- NEVER write generic placeholder AI wrappers or stub model servers from scratch.
+- Always reuse our verified local `symoneural` repositories and patterns:
+  - **Studio, VRAM Fit, Shared PyTorch & S3 Sync:**
+    `/home/google/Desktop/Antigravity-Projects/symon-long-context-studio` (branch
+    `feat/symon-compute-launcher`) — `stack.sh`, `symon-compute.sh`, `fit.py`,
+    `host.sh storage` (`~/.config/symon-stacks/storage.env` + `rclone`), and
+    prebuilt PyTorch 2.17 CUDA 13.5 sm_120 wheels in `/home/google/stacks/.venv-src`.
+  - **Quantization & Native Inference Engines:**
+    `/home/google/stacks/symon-exllamav3` (`convert.py` EXL3 conversion & GPU runtime)
+    and `symon-llama.cpp` + `/home/google/Desktop/Antigravity-Projects/SyMonML-PyTorch-Build/engine/cpp/`
+    (`apply_symon_arch.py` for `general.architecture = "symon"`, `build_symon_stdio.sh`,
+    and `symon_stdio.cpp`).
+  - **Existing `stdio` Bridge & MinIO S3 Patterns:**
+    `/home/google/Desktop/Antigravity-Projects/KalshiLab/linuxfrontend/model_bridge.py`
+    (`StdioModelAdapter`), `SyMonML-PyTorch-Build/engine/api/stdio_server.py`, and
+    `/home/google/Desktop/Antigravity-Projects/KalshiLab/linuxfrontend/s3_storage.py`
+    (zero-dependency AWS SigV4 MinIO client).
 
-## Quick Reference
+### 1.4 Unified SyMoNeuRaL Auth, Caddy Routing, GPU Telemetry & Licensing
+- **Strip Upstream Branding:** Every web frontend and proxy (`symon-stage`,
+  `symon-iptv`, `symon-cast`, studios, consoles) MUST strip upstream branding and
+  retain `LICENSE-SYMON-SAYS.md` alongside `THIRD_PARTY_NOTICES.md` for legal
+  compliance with permissive MIT/BSD/Apache 2.0 upstream notices.
+- **Native SyMoNeuRaL Auth:** Reuse `/home/google/Desktop/Antigravity-Projects/KalshiLab/linuxfrontend/user_store.py`
+  (PBKDF2-HMAC-SHA256 in `~/.config/symon/users.json`, mode `0600`, outside git).
+  NEVER hijack frontend user login with external `github.com` redirects.
+- **Unified Caddy Routing:** Follow `/home/google/Desktop/Antigravity-Projects/symoneural-org/Caddyfile.symoneural-web`
+  and `KalshiLab/backend/caddy/Caddyfile.symoneural-kalshilab` (local Unix admin
+  socket `/run/caddy/admin.sock`, HSTS, `flush_interval -1` unbuffered streaming,
+  loopback `127.0.0.1` service binds behind our single SyMoNeuRaL gateway).
+- **Live GPU VRAM Telemetry:** Reuse `/home/google/Desktop/Antigravity-Projects/KalshiLab/linuxfrontend/hardware_telemetry.py`
+  (`nvidia-smi` live reads for VRAM MiB, utilization %, temperature C, power W,
+  P-state). NEVER display synthetic or estimated hardware numbers.
 
-- **Coverage gates**: Never lower a coverage baseline or widen a gate's tolerance to turn a red gate green — the coverage ratchet only moves up. If a change drops coverage, add tests to raise it (e.g. render-smoke specs). See [.agents/building-and-testing.md](.agents/building-and-testing.md).
-- **Logging**: Use `github.com/mudler/xlog` (same API as slog)
-- **Go style**: Prefer `any` over `interface{}`
-- **Comments**: Explain *why*, not *what*
-- **Docs (docs-with-code rule)**: When you change user-facing behavior (API endpoints, CLI flags, config keys, or features), update the corresponding page under `docs/content/` in the SAME change, not as a follow-up. A user-facing change without a matching docs update is incomplete. See also the documentation conventions in [.agents/coding-style.md](.agents/coding-style.md).
-- **New API endpoints**: LocalAI advertises its capability surface in several independent places — swagger `@Tags`, `/api/instructions` registry, auth `RouteFeatureRegistry`, React UI `capabilities.js`, docs. Read [.agents/api-endpoints-and-auth.md](.agents/api-endpoints-and-auth.md) and follow its checklist — missing any surface means clients, admins, and the UI won't know the endpoint exists.
-- **Admin endpoints → MCP tool**: every admin endpoint that an admin would manage conversationally (install/list/edit/toggle/upgrade) MUST also be exposed as an MCP tool in `core/services/localaitools/`. The LocalAI Assistant chat modality and the standalone `local-ai mcp-server` consume that package; drift between REST and MCP is a real risk. Read [.agents/localai-assistant-mcp.md](.agents/localai-assistant-mcp.md) — the `TestToolHTTPRouteMappingComplete` test fails until you wire the new tool and update the route map.
-- **API changes → LocalAI client**: every change to the API that a user could use through an agent (a new inference endpoint, or a changed or removed parameter or response of an existing one) MUST be reflected in the same change in the LocalAI client in `core/services/localaitools/`: the `LocalAIClient` interface, both implementations (`inproc` and `httpapi`), the tool schema and its DTOs, the `ClientTools` route and permission table, the built-in `localai` skill (`core/services/studio/builtinskills/tree/localai/SKILL.md`) and the docs. A route that must not be a client tool needs an entry with a reason in `clientToolExemptions` (`clientcoverage_test.go`). Read [.agents/localai-assistant-mcp.md](.agents/localai-assistant-mcp.md) — the client coverage test fails until every inference route has a tool or an exemption.
-- **Model tool surface**: every tool of an always-sent group costs tokens on every turn of every chat, so a new model tool must justify its place. Merge operations into one action-parameter tool only when they share state in one domain (one flat schema, no `oneOf`/`anyOf`, per-action checks in the handler); media and other unrelated tools stay single-purpose. A group that is large must be deferrable behind the tool search (`tool_search`, `tool_describe`, `tool_call`, setting `chats_tool_search`). The client-group budget test (`clientBudgetBytes` in `core/services/localaitools/clienttools_merge_test.go`) is raised only with a reason in the commit. See [.agents/localai-assistant-mcp.md](.agents/localai-assistant-mcp.md).
-- **Sandbox profiles**: one table (`addons/sandbox/internal/profiles/profiles.go`) is the source of the manifest, the model note, the image check and the docs table; never hand-write a program list. Each profile needs a Dockerfile target, a `check-tools.sh` check for every tool, a digest variable in `package.sh`, and a step in `sandbox-images.yml`. A missing image falls back to `base` with a notice; the policy is open by default. See [.agents/sandbox-profiles-and-media.md](.agents/sandbox-profiles-and-media.md).
-- **Media tools and skills**: a tool argument exists only if the HTTP API takes it. Files are references resolved by the chat file store, results are written to the workspace and returned as references, and `params` is an allow-list of validated scalars, never free-form. A skill with a `sandbox:` hint only hints; run every command in it in the profile's image first. See [.agents/sandbox-profiles-and-media.md](.agents/sandbox-profiles-and-media.md).
-- **Releases ship with a post and clips**: a release is not done at the tag. It needs labelled PRs, `RELEASE_NOTES_vX.Y.Z.md`, a blog post under `website/content/blog/`, and a short demo clip in `website/static/media/` for each notable feature. See [.agents/preparing-a-release.md](.agents/preparing-a-release.md).
-- **Build**: Inspect `Makefile` and `.github/workflows/` — ask the user before running long builds
-- **Backend OS coverage**: a new backend must target every OS it can build for, not just Linux. `.github/backend-matrix.yml` has two matrices — `include:` (Linux) and `includeDarwin:` (macOS / Apple Silicon). Most C/C++/GGML and many Python backends build on Darwin too — wire the `includeDarwin` entry + the `metal:` entries of the backend library (`gallery/backends/index.yaml`, added with `backendcatalog --add`; `backend/index.yaml` is generated, never edited), or say in the PR why an OS is unsupported. See the darwin checklist in [.agents/adding-backends.md](.agents/adding-backends.md).
-- **Gallery variant ranking**: a gallery entry can declare `variants` (alternative builds of the same weights), and LocalAI ranks the ones a host can run by engine preference first, size second. A new backend that should be preferred on some hardware must be listed in `engineNamePreferenceRules` in `pkg/system/capabilities.go`; the sibling `backendBuildTagPreferenceRules` speaks build tags rather than engine names, and using the wrong table matches nothing without erroring. See [.agents/adding-backends.md](.agents/adding-backends.md).
-- **UI**: The active UI is the React app in `core/http/react-ui/`. The main server has no HTML templates; all UI work goes in the React UI
-- **UI controls**: use the kit in `core/http/react-ui/src/components/ui/` for buttons, switches, pills, callouts, panes and sheets; never write a new one. Most of it lives in the React-only package `core/http/react-ui/packages/ui-kit/` (no router, no i18n, no import from `src/`). Run `npm run lint:ui-kit` before finishing. See "React UI controls" in [.agents/coding-style.md](.agents/coding-style.md).
-- **Persistence points and incognito**: any new place that keeps request or chat content (a table, a file, a trace, a cache on disk, a log line that prints a prompt or an answer) must ask `privacy.Allows(ctx, privacy.Store...)` with the context of the request and skip what the level does not allow (`core/privacy`). A zero-retention request keeps usage counters only. The proof test `tests/e2e/incognito_test.go` scans every store for a sentinel and fails when a new store keeps it. See "Persistence and incognito" in [.agents/api-endpoints-and-auth.md](.agents/api-endpoints-and-auth.md).
-- **Distributed-aware state**: any feature that keeps runtime state (maps, caches, pins, schedulers, background loops) must choose shared (syncstate), single-runner (advisorylock), stateless, or documented per-instance behaviour for multi-frontend clusters. See [.agents/distributed-state.md](.agents/distributed-state.md).
+---
 
-- **Add-on settings authority**: before adding settings or host-rendered controls, follow the existing checklist in [.agents/distributed-state.md](.agents/distributed-state.md) and the owner/two-frontend matrix in [addon testing](docs/content/addons/testing.md). UI placement does not establish authority. Declare owner-wide, cluster-wide, or node-local scope; owner-wide settings must use authenticated owner dispatch in both combined and distributed modes, not frontend-local `/api/settings`.
+## 2. Engineering Discipline, Security & Handover Rules
+
+- **Secret & Credential Hygiene:** Never commit API keys, private `.pem` files,
+  tokens, `~/.config/symon*` files, `.venv*`, `private/`, live trading ledgers,
+  raw model weights, or generated logs into git. Audit `.gitignore` and staged
+  diffs before every commit.
+- **Folder & Branch Discipline:** Respect repository boundaries (for example,
+  never modify `KalshiLab/bensoriginalcode/` without explicit owner approval, and
+  never overwrite active feature branches like `feat/fastapi-stdio-s3-studio` or
+  `feat/symon-compute-launcher`).
+- **Coding Style & Tests:** Use 4-space indentation in Python, `snake_case` for
+  functions/modules, `PascalCase` for classes, `UPPER_CASE` for constants, and
+  `Decimal` or integer cents for money. Run focused unit tests (`unittest` /
+  `pytest` / `bash -n`) before committing.
+- **Commits & Handover:** Use short, clear commit subjects. Before ending or
+  pausing a session, check `git status` and update repo handover notes in place
+  so any next agent can resume cleanly without context loss.
+
+---
+
+## 3. Complete `symoneural` Organization Map (34 Repositories)
+
+### Tier 1: Media, Streaming & Vision Suite (`symon-main`)
+- `symon-pulse` (`https://github.com/symoneural/symon-pulse`) — Zero-HTTP `stdio` AI quantization, psycho-visual QP optimization & SVT-AV1 core encoder (`core-encoder/`, `neural-qp-pipe/`).
+- `symon-iptv` (`https://github.com/symoneural/symon-iptv`) — Bare-metal IPTV channel engine, local MinIO S3 storage sync & adaptive VOD `stdio` AV1 pipeline.
+- `symon-stage` (`https://github.com/symoneural/symon-stage`) — SyMoNeuRaL creator live streaming, OBS RTMP/SRT ingest, live chat & Live-to-VOD MinIO archiving.
+- `symon-cast` (`https://github.com/symoneural/symon-cast`) — Ultra-low-latency WebRTC/SRT/HLS/RTSP bare-metal edge router & `/iptv-routing` M3U8 distribution.
+
+### Tier 2: Studios, Web Consoles & Orchestration
+- `KalshiLab` (`https://github.com/symoneural/KalshiLab`) — SyMoNeuRaL unified web gateway, native auth, RTX 5070 Ti telemetry, RavenCalc, MCP PKCE & KalshiLab trading desk (`bensoriginalcode/` isolated).
+- `symon-long-context-studio` (`https://github.com/symoneural/symon-long-context-studio`) — Primary bare-metal model studio (branch `feat/symon-compute-launcher`), VRAM fit (`fit.py`), HF/MinIO S3 model sync & ExLlamaV3/PyTorch stack builder.
+- `symon-multi-model-workflow-studio` (`https://github.com/symoneural/symon-multi-model-workflow-studio`) — Multi-model orchestration studio UI & pipeline coordinator.
+- `symon-local-model-runner` (`https://github.com/symoneural/symon-local-model-runner`) — Bare-metal local model execution runner.
+- `symon-model-training-studio` (`https://github.com/symoneural/symon-model-training-studio`) — Local fine-tuning, adapter training & dataset preparation studio.
+- `symon-offline-multimodal-server` (`https://github.com/symoneural/symon-offline-multimodal-server`) — Offline vision/audio/text multimodal inference runtime.
+- `symon-distributed-inference-cloud` (`https://github.com/symoneural/symon-distributed-inference-cloud`) — Multi-node private LAN/WireGuard distributed inference orchestration.
+- `symon-agent-serving-api` (`https://github.com/symoneural/symon-agent-serving-api`) — Agent orchestration & serving layer for SyMoNeuRaL workflows.
+- `symon-Multi-Model-Workflows` (`https://github.com/symoneural/symon-Multi-Model-Workflows`) — Multi-model workflow definitions and chained agent pipelines.
+
+### Tier 3: Production Inference & NIM Stacks
+- `symon-sglang-nim-stack` (`https://github.com/symoneural/symon-sglang-nim-stack`) — SGLang production inference stack.
+- `symon-vllm-nim-stack` (`https://github.com/symoneural/symon-vllm-nim-stack`) — vLLM production inference stack.
+- `symon-lmdeploy-stack` (`https://github.com/symoneural/symon-lmdeploy-stack`) — LMDeploy TurboMind/PyTorch inference stack.
+- `symon-nim-deploy` (`https://github.com/symoneural/symon-nim-deploy`) — Bare-metal NIM deployment manifests & tooling.
+- `symon-dynamo` (`https://github.com/symoneural/symon-dynamo`) — Disaggregated serving & KV-cache routing runtime.
+- `symon-tabbyAPI` (`https://github.com/symoneural/symon-tabbyAPI`) — ExLlamaV3 inference host (rebranded model alias `symon`).
+- `symon-lms` (`https://github.com/symoneural/symon-lms`) — Local model management CLI & registry utilities.
+
+### Tier 4: Core Engines, Quantization & ML Runtimes
+- `symon-vllm` (`https://github.com/symoneural/symon-vllm`) — High-throughput PagedAttention inference engine.
+- `symon-vllm-gguf-plugin` (`https://github.com/symoneural/symon-vllm-gguf-plugin`) — GGUF loader plugin for `symon-vllm`.
+- `symon-llmfit` (`https://github.com/symoneural/symon-llmfit`) — Rust hardware & VRAM model-fit calculator.
+- `symon-sglang` (`https://github.com/symoneural/symon-sglang`) — Structured generation & RadixAttention runtime.
+- `symon-LocalAI` (`https://github.com/symoneural/symon-LocalAI`) — Multi-backend local AI runtime.
+- `symon-llama.cpp` (`https://github.com/symoneural/symon-llama.cpp`) — Core C++/CUDA GGUF quantization (`llama-quantize`) and `mtmd` vision engine.
+- `symon-pytorch` (`https://github.com/symoneural/symon-pytorch`) — Source-built PyTorch CUDA 13.5 sm_120 (RTX 5070 Ti Blackwell) runtime.
+- `symon-transformers` (`https://github.com/symoneural/symon-transformers`) — Model architectures, tokenizers & checkpoint conversion utilities.
+- `symon-lmdeploy` (`https://github.com/symoneural/symon-lmdeploy`) — AWQ/FP8 quantization & TurboMind runtime.
+- `symon-mlx` (`https://github.com/symoneural/symon-mlx`) — Apple Silicon array framework for partner/edge nodes.
+- `symon-exllamav3` (`https://github.com/symoneural/symon-exllamav3`) — EXL3 quantization (`convert.py`) & Blackwell CUDA inference kernel library.
+- `SyMonML-PyTorch-Build` (`https://github.com/symoneural/SyMonML-PyTorch-Build`) — Native C++ zero-HTTP `symon-stdio` engine, `apply_symon_arch.py` (`general.architecture = "symon"`), and SyMonML build suite.
+- `symon-mlx-lm` (`https://github.com/symoneural/symon-mlx-lm`) — MLX language model conversion & local runner.
+- `symon-ggml` (`https://github.com/symoneural/symon-ggml`) — Low-level tensor library underlying `symon-llama.cpp`.
